@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101311">
+  <title>AI Dodge Arena｜躲避球生存挑戰</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page topbar">
+      <a class="brand" href="./" aria-label="AI Dodge Arena 首頁"><i class="crosshair" aria-hidden="true"></i> AI DODGE <b>ARENA</b></a>
+      <span class="system"><i></i> 強化學習實驗室</span>
+    </div>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div>
+        <div class="eyebrow"><span></span> DEEP REINFORCEMENT LEARNING</div>
+        <h1>躲避球<span>生存挑戰</span></h1>
+        <p>從隨機探索開始，觀察 AI 如何學會避開迎面而來的球。</p>
+      </div>
+      <div class="hero-mark" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
+    </section>
+    <nav class="tabs" aria-label="展示模式">
+      <button data-mode="human" type="button"><span aria-hidden="true">◈</span> 人類遊玩</button>
+      <button data-mode="ai" type="button" aria-current="page"><span aria-hidden="true">✦</span> AI 自動遊玩</button>
+      <button data-mode="duel" type="button"><span aria-hidden="true">⇄</span> 人機對決</button>
+      <button data-mode="compare" type="button"><span aria-hidden="true">▥</span> 模型比較</button>
+      <button data-mode="analysis" type="button"><span aria-hidden="true">⌁</span> 訓練分析</button>
+    </nav>
+    <div id="error" class="error" role="alert" hidden></div>
+    <div id="play" class="workspace">
+      <section id="arenas" class="arenas" aria-label="競技場"></section>
+      <aside class="sidebar" aria-label="回合設定與即時數據">
+        <section class="panel controls">
+          <div class="panel-heading"><h2>回合設定</h2><span class="mono accent" id="modeName">AI PLAY</span></div>
+          <label id="modelField" class="field-label" for="model">AI 模型</label>
+          <select id="model"></select>
+          <label id="comparisonField" class="field-label" for="comparison-group" hidden>比較組合</label>
+          <select id="comparison-group" hidden>
+            <option value="algorithms">DQN／Double DQN／PPO</option>
+            <option value="checkpoints">歷史訓練階段</option>
+          </select>
+          <label class="field-label" for="duration">回合上限</label>
+          <select id="duration">
+            <option value="standard">標準回合</option>
+            <option value="extended">耐力回合</option>
+          </select>
+          <label class="field-label" for="seed">隨機種子</label>
+          <div class="seed-control">
+            <input id="seed" type="number" min="0" max="4294967295" step="1" value="830003" inputmode="numeric">
+            <button id="shuffle" type="button" aria-label="隨機選擇種子" title="隨機選擇種子">⟳</button>
+          </div>
+          <div class="control-actions">
+            <button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> 開始回合</button>
+            <button id="pause" type="button" aria-label="暫停" title="暫停" disabled>Ⅱ</button>
+          </div>
+          <p id="hint" class="hint"></p>
+        </section>
+        <section id="telemetry" class="panel telemetry">
+          <div class="panel-heading"><h2>AI 決策</h2><span id="telemetry-kind" class="mono quiet">Q VALUES</span></div>
+          <label id="telemetryField" class="field-label" for="telemetry-model" hidden>觀察模型</label>
+          <select id="telemetry-model" hidden></select>
+          <div class="action-readout"><span>目前動作</span><strong id="action">—</strong></div>
+          <div id="value-readout" class="action-readout" hidden><span>Value　狀態預期回報</span><strong id="state-value">—</strong></div>
+          <div id="qvalues" class="qvalues"></div>
+        </section>
+        <section id="keyHelp" class="panel keyhelp" hidden>
+          <div class="panel-heading"><h2>移動控制</h2></div>
+          <div class="keyrow"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>或</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+          <p class="hint">同時按住兩個方向可斜向移動。放開按鍵即停止。</p>
+        </section>
+      </aside>
+    </div>
+    <section id="analysis" class="analysis" aria-label="訓練分析" hidden></section>
+    <noscript>請啟用 JavaScript 以執行遊戲和 ONNX 模型。</noscript>
+  </main>
+  <footer class="page footer"><span>AI DODGE ARENA</span><span>PYTORCH · GYMNASIUM · ONNX RUNTIME WEB</span></footer>
+  <template id="arenaTemplate">
+    <article class="arena panel">
+      <div class="arena-header"><h2><i></i><span data-role></span></h2><span class="round-status"><i></i><span data-status>待開始</span></span></div>
+      <div class="stage">
+        <canvas width="640" height="432" aria-label="俯視角躲避球競技場"></canvas>
+        <div class="overlay"><div class="overlay-content"><i class="crosshair" aria-hidden="true"></i><strong data-overlay></strong><small data-overlay-sub></small></div></div>
+      </div>
+      <div class="hud">
+        <div><span>生存時間</span><b data-chrono>0.00<small>s</small></b></div>
+        <div><span>分數</span><b data-score>0000</b></div>
+        <div><span>難度</span><b data-difficulty>1/5</b></div>
+        <div><span>場上球體</span><b data-balls>00</b></div>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

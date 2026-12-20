@@ -1,0 +1,20 @@
+{
+  "gamma": 0.99,
+  "learning_rate": 0.00045,
+  "batch_size": 128,
+  "replay_capacity": 65536,
+  "warmup": 2048,
+  "epsilon_initial": 1.0,
+  "epsilon_final": 0.06,
+  "epsilon_decay": 100000,
+  "target_every_updates": 300,
+  "validation_interval": 10000,
+  "rollouts": 16,
+  "seed": 5070,
+  "device": "cuda",
+  "device_name": "NVIDIA GeForce RTX 5070",
+  "pytorch": "2.8.0+cu128",
+  "early_at": 20000,
+  "mid_at": 110000,
+  "planned_steps": 240000
+}

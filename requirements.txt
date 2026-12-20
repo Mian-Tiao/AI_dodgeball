@@ -1,0 +1,6 @@
+gymnasium==1.2.2
+numpy==2.5.5
+onnx==1.19.1
+onnxruntime==1.23.2
+matplotlib==3.10.7
+pygame==2.6.1

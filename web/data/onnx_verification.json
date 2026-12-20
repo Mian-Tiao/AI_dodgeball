@@ -1,0 +1,1 @@
+{"untrained":{"observations":720,"max_abs_q_error":4.470348358154297e-08,"greedy_matches":720},"early":{"observations":720,"max_abs_q_error":1.7881393432617188e-07,"greedy_matches":720},"mid":{"observations":720,"max_abs_q_error":1.430511474609375e-06,"greedy_matches":720},"best":{"observations":720,"max_abs_q_error":1.430511474609375e-06,"greedy_matches":720}}

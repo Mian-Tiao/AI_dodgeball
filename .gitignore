@@ -1,0 +1,8 @@
+.venv/
+.torch-cpu/
+node_modules/
+__pycache__/
+*.pyc
+runs/
+*.tmp
+*.zip

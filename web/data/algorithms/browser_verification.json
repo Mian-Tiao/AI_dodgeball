@@ -1,0 +1,63 @@
+{
+  "browser": "Chrome 159.0.8154.110",
+  "modes": 5,
+  "network": "localhost only",
+  "wasm": {
+    "untrained": {
+      "observations": 720,
+      "max_abs_q_error": 5.960464477539063e-8,
+      "greedy_matches": 720
+    },
+    "early": {
+      "observations": 720,
+      "max_abs_q_error": 2.086162567138672e-7,
+      "greedy_matches": 720
+    },
+    "mid": {
+      "observations": 720,
+      "max_abs_q_error": 0.0000011920928955078125,
+      "greedy_matches": 720
+    },
+    "best": {
+      "observations": 720,
+      "max_abs_q_error": 0.0000016689300537109375,
+      "greedy_matches": 720
+    },
+    "optimized": {
+      "observations": 768,
+      "max_abs_q_error": 0.000002384185791015625,
+      "greedy_matches": 768
+    },
+    "comparison-dqn": {
+      "observations": 640,
+      "greedy_matches": 640,
+      "max_abs_error": {
+        "q_values": 0.00000286102294921875
+      },
+      "probabilityError": 0
+    },
+    "comparison-double-dqn": {
+      "observations": 640,
+      "greedy_matches": 640,
+      "max_abs_error": {
+        "q_values": 0.000001430511474609375
+      },
+      "probabilityError": 0
+    },
+    "comparison-ppo": {
+      "observations": 640,
+      "greedy_matches": 640,
+      "max_abs_error": {
+        "action_probabilities": 4.172325134277344e-7,
+        "value": 0.00000286102294921875
+      },
+      "probabilityError": 1.4528632164001465e-7
+    }
+  },
+  "replay": {
+    "seed": 78501731,
+    "expected": 40.06666666666667,
+    "actual": 40.06666666666667,
+    "score": 4006
+  }
+}
