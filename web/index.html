@@ -33,7 +33,23 @@
     </nav>
     <div id="error" class="error" role="alert" hidden></div>
     <div id="play" class="workspace">
+      <section id="rotate-hint" class="panel rotate-hint" role="status" hidden>
+        <span class="rotate-icon" aria-hidden="true">⟳</span>
+        <div>
+          <h2>請將手機橫放</h2>
+          <p id="rotate-message">橫向可以同時看見你和 AI 的場地。</p>
+        </div>
+      </section>
       <section id="arenas" class="arenas" aria-label="競技場"></section>
+      <section id="touch-controls" class="touch-controls" aria-label="觸控操作" hidden>
+        <div class="joystick-group">
+          <div id="joystick" class="joystick" role="group" aria-label="八方向移動搖桿" aria-describedby="joystick-help">
+            <span class="joystick-thumb" aria-hidden="true"></span>
+          </div>
+          <p id="joystick-help">拖動搖桿</p>
+        </div>
+        <div id="touch-actions"></div>
+      </section>
       <aside class="sidebar" aria-label="回合設定與即時數據">
         <section class="panel controls">
           <div class="panel-heading"><h2>回合設定</h2><span class="mono accent" id="modeName">AI PLAY</span></div>
@@ -54,9 +70,11 @@
             <input id="seed" type="number" min="0" max="4294967295" step="1" value="830003" inputmode="numeric">
             <button id="shuffle" type="button" aria-label="隨機選擇種子" title="隨機選擇種子">⟳</button>
           </div>
-          <div class="control-actions">
-            <button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> 開始回合</button>
-            <button id="pause" type="button" aria-label="暫停" title="暫停" disabled>Ⅱ</button>
+          <div id="desktop-actions">
+            <div class="control-actions">
+              <button id="start" class="primary" type="button" disabled><span aria-hidden="true">▶</span> 開始回合</button>
+              <button id="pause" type="button" aria-label="暫停" title="暫停" disabled>Ⅱ</button>
+            </div>
           </div>
           <p id="hint" class="hint"></p>
         </section>

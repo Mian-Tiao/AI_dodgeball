@@ -49,6 +49,55 @@ h1 span { color: var(--accent); }
 .tabs button[aria-current] { color: var(--accent); background: #2a3621; border-color: #44563a; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 292px; align-items: start; gap: 17px; }
 .workspace.wide { grid-template-columns: minmax(0, 1fr); }
+.rotate-hint { min-height: 145px; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 22px; }
+.rotate-hint h2 { font-size: 19px; }
+.rotate-hint p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.rotate-icon { color: var(--accent); font-size: 33px; line-height: 1; }
+.touch-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.joystick-group { display: grid; justify-items: center; gap: 4px; }
+#joystick-help { margin: 0; color: var(--muted); font-size: 11px; }
+.joystick {
+  --stick-x: 0px;
+  --stick-y: 0px;
+  position: relative;
+  width: 106px;
+  height: 106px;
+  border: 1px solid #3f563c;
+  border-radius: 50%;
+  background:
+    linear-gradient(transparent 49%, #334832 50%, transparent 51%),
+    linear-gradient(90deg, transparent 49%, #334832 50%, transparent 51%),
+    radial-gradient(circle, #263721 0 43%, #172317 44% 70%, #1b271a 71%);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.joystick-thumb {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34%;
+  height: 34%;
+  border: 2px solid #a5cf65;
+  border-radius: 50%;
+  background: #566d33;
+  box-shadow: 0 2px 8px #0006;
+  transform: translate(calc(-50% + var(--stick-x)), calc(-50% + var(--stick-y)));
+  pointer-events: none;
+}
+.joystick.held .joystick-thumb { background: var(--accent); }
+#touch-actions .control-actions { margin: 0; grid-template-columns: minmax(0, 1fr) 44px; }
+#touch-actions button { min-height: 44px; touch-action: manipulation; }
+.touch-game .hero { display: none; }
+.touch-game .tabs { margin-block: 8px; }
+.touch-game #play { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.touch-game .stage canvas { max-height: max(145px, calc(100svh - 312px)); object-fit: contain; }
+.touch-game .arena-header { padding: 7px 9px; }
+.touch-game .hud > div { padding: 5px 7px 7px; }
+.touch-game .hud b { font-size: clamp(13px, 3.1vmin, 20px); }
+.touch-game .overlay-content { padding: 10px 13px; min-width: 0; }
+.touch-game .overlay .crosshair { margin-bottom: 3px; }
 .sidebar { display: grid; gap: 14px; }
 .wide .sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .arenas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; }
@@ -179,4 +228,30 @@ tr.best td { color: var(--accent); background: #222d1c; }
   .brand { font-size: 12px; }
   .metrics { gap: 6px; }
   .metric { padding: 10px; }
+}
+@media (orientation: landscape) {
+  .touch-game .page { width: calc(100% - 24px); }
+  .touch-game .topbar { height: 37px; }
+  .touch-game .brand { font-size: 13px; }
+  .touch-game .system { display: none; }
+  .touch-game .tabs { margin-block: 4px 6px; padding: 3px; }
+  .touch-game .tabs button { padding: 6px 8px; font-size: 12px; }
+  .touch-game #play {
+    grid-template-columns: clamp(86px, 14vw, 116px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .touch-game .touch-controls {
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-self: center;
+    gap: 7px;
+  }
+  .touch-game .joystick { width: clamp(84px, 24svh, 106px); max-width: 100%; height: auto; aspect-ratio: 1; }
+  .touch-game #touch-actions .control-actions { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .touch-game #touch-actions button { font-size: 12px; padding-inline: 3px; }
+  .touch-game .arenas { grid-column: 2; grid-row: 1; gap: 7px; }
+  .touch-game .arenas[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .touch-game .stage canvas { max-height: max(115px, calc(100svh - 187px)); }
+  .touch-game .sidebar { grid-column: 1 / -1; }
 }

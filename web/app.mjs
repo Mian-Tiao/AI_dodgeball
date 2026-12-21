@@ -10,7 +10,7 @@ const ALGORITHM_MODELS = ["comparison-dqn", "comparison-double-dqn", "comparison
 const MODE_NAMES = {human: "HUMAN PLAY", ai: "AI PLAY", duel: "VERSUS", compare: "CHECKPOINTS"};
 const MODES = {
   human: "使用 WASD 或方向鍵移動，閃避場邊發射的球。",
-  ai: "模型在瀏覽器讀取每一步的狀態，選擇 Q 值最高的動作。",
+  ai: "模型在瀏覽器讀取每一步的狀態，依 Q 值或動作機率選擇動作。",
   duel: "人類與 AI 共用相同種子及發球時間表，存活較久的一方獲勝。",
   compare: "模型以相同種子同步開局，可切換查看各模型的決策。",
 };
@@ -19,6 +19,58 @@ let config, mode = "ai", phase = "ready", roundId = 0, timer, boards = [], runti
 let dataPromise;
 const sessions = new Map(), keys = new Set();
 const inputKeys = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]);
+const touchPointer = matchMedia("(pointer: coarse)");
+const portrait = matchMedia("(orientation: portrait)");
+const joystick = $("#joystick");
+const controlActions = $(".control-actions");
+const stickDirections = [4, 8, 2, 7, 3, 5, 1, 6];
+let stickPointer = null, stickAction = 0;
+
+function needsLandscape() {
+  return mode === "duel" && touchPointer.matches && portrait.matches;
+}
+
+function moveJoystick(event) {
+  if (event.pointerId !== stickPointer) return;
+  const {left, top, width, height} = joystick.getBoundingClientRect();
+  const x = event.clientX - left - width / 2;
+  const y = event.clientY - top - height / 2;
+  const distance = Math.hypot(x, y);
+  const travel = Math.min(distance, width * 0.30);
+  const scale = distance ? travel / distance : 0;
+  joystick.style.setProperty("--stick-x", `${x * scale}px`);
+  joystick.style.setProperty("--stick-y", `${y * scale}px`);
+  const sector = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
+  stickAction = distance < width * 0.13 ? 0 : stickDirections[sector];
+}
+
+function releaseJoystick() {
+  const pointer = stickPointer;
+  stickPointer = null;
+  stickAction = 0;
+  joystick.style.removeProperty("--stick-x");
+  joystick.style.removeProperty("--stick-y");
+  joystick.classList.remove("held");
+  if (pointer !== null && joystick.hasPointerCapture(pointer)) joystick.releasePointerCapture(pointer);
+}
+
+function syncTouchLayout() {
+  const touchPlay = touchPointer.matches && (mode === "human" || mode === "duel");
+  const blocked = needsLandscape();
+  const showJoystick = touchPlay && !blocked;
+  document.body.classList.toggle("touch-game", touchPlay);
+  $("#rotate-hint").hidden = !blocked;
+  $("#arenas").hidden = blocked;
+  $("#touch-controls").hidden = !showJoystick;
+  $("#keyHelp").hidden = mode !== "human" || touchPlay;
+  const actionHost = $(showJoystick ? "#touch-actions" : "#desktop-actions");
+  if (controlActions.parentElement !== actionHost) actionHost.append(controlActions);
+  $("#hint").textContent = touchPlay && mode === "human" ? "拖動搖桿移動，放開即停止。"
+    : mode === "analysis" ? "" : MODES[mode];
+  releaseJoystick();
+  if (blocked && phase === "running") togglePause();
+  syncButtons();
+}
 
 async function getJSON(path) {
   const response = await fetch(path);
@@ -284,20 +336,25 @@ function resetBoards(seed) {
 }
 
 function syncButtons() {
+  const blocked = needsLandscape();
   const pause = $("#pause");
-  pause.disabled = !["running", "paused"].includes(phase);
-  pause.textContent = phase === "paused" ? "▶" : "Ⅱ";
+  pause.disabled = blocked || !["running", "paused"].includes(phase);
   const pauseText = phase === "paused" ? "繼續" : "暫停";
+  pause.textContent = $("#touch-controls").hidden ? (phase === "paused" ? "▶" : "Ⅱ") : pauseText;
   pause.title = pauseText;
   pause.setAttribute("aria-label", pauseText);
   const start = $("#start");
-  start.disabled = phase === "loading";
+  start.disabled = !config || blocked || phase === "loading";
   start.innerHTML = phase === "loading" ? "載入中…"
     : phase === "ready" ? '<span aria-hidden="true">▶</span> 開始回合'
     : '<span aria-hidden="true">⟳</span> 重新開始';
+  $("#rotate-message").textContent = phase === "paused"
+    ? "回合已暫停。橫放後，按「繼續」接著玩。"
+    : "橫向可以同時看見你和 AI 的場地。";
 }
 
 function humanAction() {
+  if (stickPointer !== null) return stickAction;
   const held = (letter, arrow) => Number(keys.has(letter) || keys.has(arrow));
   const x = held("KeyD", "ArrowRight") - held("KeyA", "ArrowLeft");
   const y = held("KeyS", "ArrowDown") - held("KeyW", "ArrowUp");
@@ -352,6 +409,7 @@ async function stepRound(id) {
     if (mode !== "human") inspectDecision();
     if (boards.every(board => board.arena.done)) {
       phase = "ended";
+      releaseJoystick();
       syncButtons();
       showResult();
     } else {
@@ -360,6 +418,7 @@ async function stepRound(id) {
   } catch (err) {
     if (id !== roundId) return;
     phase = "paused";
+    releaseJoystick();
     syncButtons();
     boards.forEach(renderBoard);
     error(`推論失敗：${err.message}`);
@@ -367,12 +426,13 @@ async function stepRound(id) {
 }
 
 async function startRound() {
-  if (!config || mode === "analysis" || phase === "loading") return;
+  if (!config || mode === "analysis" || phase === "loading" || needsLandscape()) return;
   const seed = getSeed();
   if (seed === null) return;
   clearTimeout(timer);
   const id = ++roundId;
   keys.clear();
+  releaseJoystick();
   error();
   phase = mode === "human" ? "running" : "loading";
   resetBoards(seed);
@@ -381,13 +441,15 @@ async function startRound() {
       board.model = await sessionFor(board.id);
       if (id !== roundId) return;
     }
-    phase = "running";
+    phase = needsLandscape() ? "paused" : "running";
     boards.forEach(renderBoard);
     syncButtons();
-    const canvas = boards[0].root.querySelector("canvas");
-    canvas.tabIndex = -1;
-    canvas.focus({preventScroll: true});
-    stepRound(id);
+    if (phase === "running") {
+      const canvas = boards[0].root.querySelector("canvas");
+      canvas.tabIndex = -1;
+      canvas.focus({preventScroll: true});
+      stepRound(id);
+    }
   } catch (err) {
     if (id !== roundId) return;
     phase = "ready";
@@ -397,15 +459,16 @@ async function startRound() {
 }
 
 function togglePause() {
+  keys.clear();
+  releaseJoystick();
   if (phase === "running") {
     phase = "paused";
     roundId++;
     clearTimeout(timer);
-  } else if (phase === "paused") {
+  } else if (phase === "paused" && !needsLandscape()) {
     phase = "running";
     stepRound(++roundId);
   }
-  keys.clear();
   boards.forEach(renderBoard);
   syncButtons();
 }
@@ -423,6 +486,7 @@ async function selectMode(next) {
   }
   $("#play").hidden = mode === "analysis";
   $("#analysis").hidden = mode !== "analysis";
+  syncTouchLayout();
   if (mode === "analysis") {
     $("#analysis").textContent = "載入實驗資料…";
     try {
@@ -445,12 +509,10 @@ async function selectMode(next) {
   }
   $("#play").classList.toggle("wide", mode === "duel" || mode === "compare");
   $("#telemetry").hidden = mode === "human";
-  $("#keyHelp").hidden = mode !== "human";
   $("#modelField").hidden = $("#model").hidden = mode === "human" || mode === "compare";
   $("#comparisonField").hidden = $("#comparison-group").hidden = mode !== "compare";
   $("#telemetryField").hidden = $("#telemetry-model").hidden = mode !== "compare";
   $("#modeName").textContent = MODE_NAMES[mode];
-  $("#hint").textContent = MODES[mode];
   resetBoards($("#seed").checkValidity() && $("#seed").value ? Number($("#seed").value) : 830003);
 }
 
@@ -689,6 +751,21 @@ const optionOrder = ["optimized", ...ALGORITHM_MODELS, "best", "mid", "early", "
 for (const id of optionOrder) $("#model").add(new Option(LABELS[id], id));
 $("#start").addEventListener("click", startRound);
 $("#pause").addEventListener("click", togglePause);
+joystick.addEventListener("pointerdown", event => {
+  if (stickPointer !== null || event.button !== 0) return;
+  stickPointer = event.pointerId;
+  joystick.setPointerCapture(stickPointer);
+  joystick.classList.add("held");
+  moveJoystick(event);
+});
+joystick.addEventListener("pointermove", moveJoystick);
+for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  joystick.addEventListener(name, event => {
+    if (event.pointerId === stickPointer) releaseJoystick();
+  });
+}
+touchPointer.addEventListener("change", syncTouchLayout);
+portrait.addEventListener("change", syncTouchLayout);
 $("#comparison-group").addEventListener("change", () => selectMode("compare"));
 $("#telemetry-model").addEventListener("change", inspectDecision);
 $("#shuffle").addEventListener("click", () => {
@@ -720,8 +797,12 @@ window.addEventListener("keydown", event => {
   }
 });
 window.addEventListener("keyup", event => keys.delete(event.code));
-window.addEventListener("blur", () => keys.clear());
+window.addEventListener("blur", () => {
+  keys.clear();
+  releaseJoystick();
+});
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden) releaseJoystick();
   if (document.hidden && phase === "running") togglePause();
 });
 

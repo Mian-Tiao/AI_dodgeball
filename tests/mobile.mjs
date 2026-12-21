@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright-core";
+
+const url = process.argv[2] ?? "http://127.0.0.1:8820/";
+const executablePath = process.env.ARENA_CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const browser = await chromium.launch({executablePath, headless: true, args: ["--disable-gpu"]});
+
+try {
+  const page = await browser.newPage({viewport: {width: 390, height: 784}, isMobile: true, hasTouch: true});
+  const client = await page.context().newCDPSession(page);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(url);
+  const arenas = page.locator(".arena");
+  await arenas.first().waitFor();
+  const mode = name => page.locator(`[data-mode="${name}"]`).tap();
+  const joystick = page.locator("#joystick");
+  const start = page.locator("#start");
+  const pause = page.locator("#pause");
+  const readTime = async () => parseFloat(await page.locator("[data-chrono]").first().textContent());
+
+  async function waitForSteps(count) {
+    const time = await readTime();
+    await page.waitForFunction(target =>
+      parseFloat(document.querySelector("[data-chrono]").textContent) >= target, time + count / 15 - .012);
+  }
+
+  function playerPosition() {
+    return arenas.first().locator("canvas").evaluate(canvas => {
+      const {width, height} = canvas;
+      const data = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+      let x = 0, y = 0, count = 0;
+      for (let index = 0; index < width * height; index++) {
+        const pixel = index * 4;
+        if (data[pixel] === 139 && data[pixel + 1] === 224 && data[pixel + 2] === 251) {
+          x += index % width;
+          y += Math.floor(index / width);
+          count++;
+        }
+      }
+      return count ? [Math.round(x / count), Math.round(y / count)] : null;
+    });
+  }
+
+  await mode("human");
+  await joystick.waitFor();
+  await start.tap();
+  const center = await playerPosition();
+  const bounds = await joystick.boundingBox();
+  assert.ok(center && bounds);
+  const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+  const scroll = await page.evaluate(() => scrollY);
+  const touch = (type, points = []) => client.send("Input.dispatchTouchEvent", {type, touchPoints: points});
+  await touch("touchStart", [{x, y}]);
+  await touch("touchMove", [{x: x - bounds.width * .7, y: y - bounds.height * .7}]);
+  await waitForSteps(5);
+  const diagonal = await playerPosition();
+  assert.ok(diagonal[0] < center[0] - 15 && diagonal[1] < center[1] - 15, "Drag northwest outside the pad moves diagonally");
+  assert.equal(await page.evaluate(() => scrollY), scroll, "Dragging the pad does not scroll the page");
+  await touch("touchEnd");
+  await waitForSteps(2);
+  const stopped = await playerPosition();
+  await waitForSteps(4);
+  assert.deepEqual(await playerPosition(), stopped, "Releasing the pad stops the player while the timer continues");
+
+  await mode("duel");
+  await page.locator("#rotate-hint").waitFor();
+  assert.equal(await start.isDisabled(), true);
+  assert.equal(await joystick.isHidden(), true);
+  assert.equal(await page.locator("#arenas").isHidden(), true);
+
+  for (const viewport of [{width: 667, height: 320}, {width: 844, height: 390}]) {
+    await page.setViewportSize(viewport);
+    await joystick.waitFor();
+    await page.evaluate(() => scrollTo(0, 0));
+    const [human, ai] = await arenas.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+    const dock = await page.locator("#touch-controls").evaluate(node => node.getBoundingClientRect().toJSON());
+    assert.ok(Math.abs(human.top - ai.top) < 2 && human.right <= ai.left, "Landscape keeps the courts side by side");
+    assert.ok(dock.right <= human.left && dock.top >= 0, "The controls sit to the left of the human court");
+    assert.ok(Math.max(human.bottom, ai.bottom, dock.bottom) <= viewport.height, "The courts and controls fit the landscape viewport");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  assert.equal(await page.locator("#rotate-hint").isHidden(), true);
+
+  await page.locator("#model").selectOption("comparison-ppo");
+  await start.tap();
+  await page.waitForFunction(() => document.querySelectorAll('.arena[data-status="running"]').length === 2);
+  await waitForSteps(2);
+  await page.setViewportSize({width: 390, height: 784});
+  await page.locator("#rotate-hint").waitFor();
+  assert.match(await page.locator("#rotate-message").textContent(), /回合已暫停/);
+  const times = await page.locator("[data-chrono]").allTextContents();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await page.locator("[data-chrono]").allTextContents(), times);
+
+  await page.setViewportSize({width: 844, height: 390});
+  await joystick.waitFor();
+  assert.equal(await pause.textContent(), "繼續");
+  assert.deepEqual(await page.locator("[data-chrono]").allTextContents(), times);
+  await pause.tap();
+  await waitForSteps(2);
+  await mode("ai");
+  assert.equal(await joystick.isHidden(), true);
+  assert.equal(await start.isVisible(), true);
+  assert.deepEqual(errors, []);
+  console.log("Mobile passed: real touch dragging, diagonal movement, release, landscape fit, and rotation pause/resume.");
+} finally {
+  await browser.close();
+}
