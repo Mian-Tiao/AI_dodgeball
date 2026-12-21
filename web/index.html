@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Dodge Arena">
   <title>AI Dodge Arena｜躲避球生存挑戰</title>
-  <link rel="stylesheet" href="./style.css?v=fullscreen-arena">
-  <script type="module" src="./app.mjs?v=fullscreen-arena"></script>
+  <link rel="stylesheet" href="./style.css?v=fullscreen-seed">
+  <script type="module" src="./app.mjs?v=fullscreen-seed"></script>
 </head>
 <body>
   <header class="masthead">
@@ -52,7 +52,13 @@
         </div>
         <div id="touch-actions"></div>
       </section>
-      <div id="focus-seed" hidden><span>種子</span><b id="focus-seed-value"></b></div>
+      <div id="focus-seed" hidden>
+        <div class="seed-readout" aria-live="polite">
+          <div><span>本局</span><b id="focus-seed-value"></b></div>
+          <div id="focus-next-seed" hidden><span>下局</span><b id="focus-next-seed-value"></b></div>
+        </div>
+        <button id="focus-shuffle" type="button" aria-label="換隨機種子">換種子</button>
+      </div>
       <aside class="sidebar" aria-label="回合設定與即時數據">
         <section class="panel controls">
           <div class="panel-heading"><h2>回合設定</h2><span class="mono accent" id="modeName">AI PLAY</span></div>

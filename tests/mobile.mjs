@@ -18,6 +18,9 @@ try {
   const start = page.locator("#start");
   const pause = page.locator("#pause");
   const fullscreen = page.locator("#fullscreen");
+  const shuffle = page.locator("#focus-shuffle");
+  const currentSeed = page.locator("#focus-seed-value");
+  const nextSeed = page.locator("#focus-next-seed-value");
   const tabs = page.locator(".tabs");
   const readTime = async () => parseFloat(await page.locator("[data-chrono]").first().textContent());
 
@@ -78,12 +81,23 @@ try {
   assert.equal(await page.locator("#joystick-help").isHidden(), true);
   const soloCanvas = await arenas.first().locator("canvas").boundingBox();
   assert.ok(soloCanvas.height >= 250, "The solo court uses nearly the full height of a short landscape screen");
-  assert.equal(await page.locator("#focus-seed-value").textContent(), "830003");
+  assert.equal(await currentSeed.textContent(), "830003");
   assert.equal(await readTime(), soloTime);
+  await shuffle.tap();
+  const queued = await nextSeed.textContent();
+  assert.match(queued, /^\d+$/);
+  assert.notEqual(queued, "830003");
+  assert.equal(await currentSeed.textContent(), "830003");
+  assert.equal(await readTime(), soloTime, "Shuffling during a paused round leaves the current round intact");
+  await start.tap();
+  assert.equal(await currentSeed.textContent(), queued);
+  assert.equal(await nextSeed.isHidden(), true);
+  await pause.tap();
+  const restartedTime = await readTime();
   await fullscreen.tap();
   await tabs.waitFor();
   assert.equal(await page.evaluate(() => document.fullscreenElement), null);
-  assert.equal(await readTime(), soloTime);
+  assert.equal(await readTime(), restartedTime);
 
   await page.setViewportSize({width: 390, height: 784});
   await mode("duel");
@@ -114,13 +128,19 @@ try {
   assert.equal(await page.locator("#rotate-hint").isHidden(), true);
 
   await page.locator("#model").selectOption("comparison-ppo");
-  await start.tap();
-  await page.waitForFunction(() => document.querySelectorAll('.arena[data-status="running"]').length === 2);
   await page.evaluate(() => Object.defineProperty(document, "fullscreenEnabled", {value: false}));
   await fullscreen.tap();
   assert.equal(await page.evaluate(() => document.fullscreenElement), null);
   assert.equal(await fullscreen.textContent(), "退出全螢幕");
   assert.equal(await tabs.isHidden(), true);
+  await shuffle.tap();
+  const duelSeed = await currentSeed.textContent();
+  assert.match(duelSeed, /^\d+$/);
+  assert.notEqual(duelSeed, queued, "Shuffling before starting immediately changes the current seed");
+  assert.equal(await nextSeed.isHidden(), true);
+  await start.tap();
+  await page.waitForFunction(() => document.querySelectorAll('.arena[data-status="running"]').length === 2);
+  assert.equal(await currentSeed.textContent(), duelSeed);
   const [player, rival] = await arenas.locator("canvas").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
   const stats = await arenas.first().locator(".hud").boundingBox();
   const pad = await joystick.boundingBox();
@@ -152,7 +172,7 @@ try {
   assert.equal(await fullscreen.isHidden(), true);
   assert.equal(await start.isVisible(), true);
   assert.deepEqual(errors, []);
-  console.log("Mobile passed: touch control, landscape fit, native fullscreen, focused fallback, and rotation pause/resume.");
+  console.log("Mobile passed: touch control, landscape fit, fullscreen seed shuffling, and rotation pause/resume.");
 } finally {
   await browser.close();
 }

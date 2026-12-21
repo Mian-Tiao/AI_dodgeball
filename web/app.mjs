@@ -24,6 +24,7 @@ const portrait = matchMedia("(orientation: portrait)");
 const joystick = $("#joystick");
 const controlActions = $(".control-actions");
 const fullscreenButton = $("#fullscreen");
+const seedField = $("#seed");
 const stickDirections = [4, 8, 2, 7, 3, 5, 1, 6];
 let stickPointer = null, stickAction = 0;
 
@@ -120,12 +121,38 @@ function error(message = "") {
 }
 
 function getSeed() {
-  const field = $("#seed");
-  if (field.value === "" || !field.checkValidity()) {
-    field.reportValidity();
+  if (seedField.value === "" || !seedField.checkValidity()) {
+    seedField.reportValidity();
     return null;
   }
-  return Number(field.value);
+  return Number(seedField.value);
+}
+
+function renderSeedReadout() {
+  const current = boards[0]?.arena.seed;
+  const next = seedField.value === "" || !seedField.validity.valid ? null : Number(seedField.value);
+  $("#focus-seed-value").textContent = current ?? "—";
+  $("#focus-next-seed").hidden = next === null || current === undefined || current === next;
+  $("#focus-next-seed-value").textContent = next ?? "";
+}
+
+function updateSeed() {
+  if (phase === "ready" && config && seedField.value !== "" && seedField.validity.valid) {
+    resetBoards(Number(seedField.value));
+  } else {
+    renderSeedReadout();
+  }
+}
+
+function shuffleSeed() {
+  const random = new Uint32Array(1);
+  const previous = Number(seedField.value);
+  const current = boards[0]?.arena.seed;
+  do {
+    crypto.getRandomValues(random);
+  } while (random[0] === previous || random[0] === current);
+  seedField.value = random[0];
+  updateSeed();
 }
 
 async function sessionFor(id) {
@@ -359,10 +386,10 @@ function resetBoards(seed) {
   const ids = modelIds();
   $("#arenas").replaceChildren();
   $("#arenas").dataset.count = ids.length;
-  $("#focus-seed-value").textContent = seed;
   const background = courtBackground();
   const maxSeconds = $("#duration").value === "extended" ? config.extendedSeconds : config.maxSeconds;
   boards = ids.map(id => createBoard(id, seed, background, maxSeconds));
+  renderSeedReadout();
   if (mode === "compare") {
     const select = $("#telemetry-model"), previous = select.value;
     select.replaceChildren(...ids.map(id => new Option(LABELS[id], id)));
@@ -555,7 +582,7 @@ async function selectMode(next) {
   $("#comparisonField").hidden = $("#comparison-group").hidden = mode !== "compare";
   $("#telemetryField").hidden = $("#telemetry-model").hidden = mode !== "compare";
   $("#modeName").textContent = MODE_NAMES[mode];
-  resetBoards($("#seed").checkValidity() && $("#seed").value ? Number($("#seed").value) : 830003);
+  resetBoards(seedField.checkValidity() && seedField.value ? Number(seedField.value) : 830003);
 }
 
 function chart(canvas, points, title, raw, trend, extra = []) {
@@ -814,13 +841,9 @@ touchPointer.addEventListener("change", syncTouchLayout);
 portrait.addEventListener("change", syncTouchLayout);
 $("#comparison-group").addEventListener("change", () => selectMode("compare"));
 $("#telemetry-model").addEventListener("change", inspectDecision);
-$("#shuffle").addEventListener("click", () => {
-  $("#seed").value = crypto.getRandomValues(new Uint32Array(1))[0];
-  if (phase === "ready" && config) resetBoards(Number($("#seed").value));
-});
-$("#seed").addEventListener("change", () => {
-  if (phase === "ready" && config && $("#seed").checkValidity() && $("#seed").value) resetBoards(Number($("#seed").value));
-});
+$("#shuffle").addEventListener("click", shuffleSeed);
+$("#focus-shuffle").addEventListener("click", shuffleSeed);
+seedField.addEventListener("change", updateSeed);
 $("#model").addEventListener("change", () => {
   if (phase === "ready" && config) selectMode(mode);
 });
