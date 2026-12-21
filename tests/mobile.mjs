@@ -17,6 +17,8 @@ try {
   const joystick = page.locator("#joystick");
   const start = page.locator("#start");
   const pause = page.locator("#pause");
+  const fullscreen = page.locator("#fullscreen");
+  const tabs = page.locator(".tabs");
   const readTime = async () => parseFloat(await page.locator("[data-chrono]").first().textContent());
 
   async function waitForSteps(count) {
@@ -64,6 +66,22 @@ try {
   await waitForSteps(4);
   assert.deepEqual(await playerPosition(), stopped, "Releasing the pad stops the player while the timer continues");
 
+  await pause.tap();
+  const soloTime = await readTime();
+  await page.setViewportSize({width: 691, height: 266});
+  await fullscreen.tap();
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement);
+  assert.equal(await fullscreen.textContent(), "退出全螢幕");
+  assert.equal(await tabs.isHidden(), true);
+  assert.equal(await arenas.count(), 1);
+  assert.equal(await joystick.isVisible(), true);
+  assert.equal(await readTime(), soloTime);
+  await fullscreen.tap();
+  await tabs.waitFor();
+  assert.equal(await page.evaluate(() => document.fullscreenElement), null);
+  assert.equal(await readTime(), soloTime);
+
+  await page.setViewportSize({width: 390, height: 784});
   await mode("duel");
   await page.locator("#rotate-hint").waitFor();
   assert.equal(await start.isDisabled(), true);
@@ -94,9 +112,17 @@ try {
   await page.locator("#model").selectOption("comparison-ppo");
   await start.tap();
   await page.waitForFunction(() => document.querySelectorAll('.arena[data-status="running"]').length === 2);
+  await page.evaluate(() => Object.defineProperty(document, "fullscreenEnabled", {value: false}));
+  await fullscreen.tap();
+  assert.equal(await page.evaluate(() => document.fullscreenElement), null);
+  assert.equal(await fullscreen.textContent(), "退出全螢幕");
+  assert.equal(await tabs.isHidden(), true);
+  const [player, rival] = await arenas.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
+  assert.ok(player >= rival * 1.5, "Focused versus keeps the AI in a smaller live court");
   await waitForSteps(2);
   await page.setViewportSize({width: 390, height: 784});
   await page.locator("#rotate-hint").waitFor();
+  assert.equal(await fullscreen.isVisible(), true, "Fullscreen can be exited with the phone held upright");
   assert.match(await page.locator("#rotate-message").textContent(), /回合已暫停/);
   const times = await page.locator("[data-chrono]").allTextContents();
   await page.waitForTimeout(300);
@@ -108,11 +134,14 @@ try {
   assert.deepEqual(await page.locator("[data-chrono]").allTextContents(), times);
   await pause.tap();
   await waitForSteps(2);
+  await fullscreen.tap();
+  await tabs.waitFor();
   await mode("ai");
   assert.equal(await joystick.isHidden(), true);
+  assert.equal(await fullscreen.isHidden(), true);
   assert.equal(await start.isVisible(), true);
   assert.deepEqual(errors, []);
-  console.log("Mobile passed: real touch dragging, diagonal movement, release, landscape fit, and rotation pause/resume.");
+  console.log("Mobile passed: touch control, landscape fit, native fullscreen, focused fallback, and rotation pause/resume.");
 } finally {
   await browser.close();
 }

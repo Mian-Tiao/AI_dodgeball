@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101311">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dodge Arena">
   <title>AI Dodge Arena｜躲避球生存挑戰</title>
-  <link rel="stylesheet" href="./style.css?v=mobile-duel">
-  <script type="module" src="./app.mjs?v=mobile-duel"></script>
+  <link rel="stylesheet" href="./style.css?v=play-fullscreen">
+  <script type="module" src="./app.mjs?v=play-fullscreen"></script>
 </head>
 <body>
   <header class="masthead">
@@ -41,8 +43,8 @@
         </div>
       </section>
       <section id="arenas" class="arenas" aria-label="競技場"></section>
-      <section id="touch-controls" class="touch-controls" aria-label="觸控操作" hidden>
-        <div class="joystick-group">
+      <section id="touch-controls" class="touch-controls" aria-label="遊戲操作" hidden>
+        <div id="joystick-group" class="joystick-group">
           <div id="joystick" class="joystick" role="group" aria-label="八方向移動搖桿" aria-describedby="joystick-help">
             <span class="joystick-thumb" aria-hidden="true"></span>
           </div>
@@ -74,6 +76,7 @@
             <div class="control-actions">
               <button id="start" class="primary" type="button" disabled><span aria-hidden="true">▶</span> 開始回合</button>
               <button id="pause" type="button" aria-label="暫停" title="暫停" disabled>Ⅱ</button>
+              <button id="fullscreen" type="button" hidden>全螢幕</button>
             </div>
           </div>
           <p id="hint" class="hint"></p>

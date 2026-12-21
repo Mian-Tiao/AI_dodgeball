@@ -23,6 +23,7 @@ const touchPointer = matchMedia("(pointer: coarse)");
 const portrait = matchMedia("(orientation: portrait)");
 const joystick = $("#joystick");
 const controlActions = $(".control-actions");
+const fullscreenButton = $("#fullscreen");
 const stickDirections = [4, 8, 2, 7, 3, 5, 1, 6];
 let stickPointer = null, stickAction = 0;
 
@@ -55,25 +56,54 @@ function releaseJoystick() {
 }
 
 function syncTouchLayout() {
-  const touchPlay = touchPointer.matches && (mode === "human" || mode === "duel");
+  const humanPlay = mode === "human" || mode === "duel";
+  const touchPlay = touchPointer.matches && humanPlay;
   const blocked = needsLandscape();
   const showJoystick = touchPlay && !blocked;
+  const showDock = showJoystick || document.body.classList.contains("play-focus");
   const touchDuel = showJoystick && mode === "duel";
   const duelLayoutChanged = document.body.classList.contains("touch-duel") !== touchDuel;
   document.body.classList.toggle("touch-game", touchPlay);
   document.body.classList.toggle("touch-duel", touchDuel);
   $("#rotate-hint").hidden = !blocked;
   $("#arenas").hidden = blocked;
-  $("#touch-controls").hidden = !showJoystick;
+  $("#touch-controls").hidden = !showDock;
+  $("#joystick-group").hidden = !showJoystick;
+  fullscreenButton.hidden = !humanPlay || (blocked && !showDock);
   $("#keyHelp").hidden = mode !== "human" || touchPlay;
-  const actionHost = $(showJoystick ? "#touch-actions" : "#desktop-actions");
+  const actionHost = $(showDock ? "#touch-actions" : "#desktop-actions");
   if (controlActions.parentElement !== actionHost) actionHost.append(controlActions);
   $("#hint").textContent = touchPlay && mode === "human" ? "拖動搖桿移動，放開即停止。"
     : mode === "analysis" ? "" : MODES[mode];
   releaseJoystick();
   if (blocked && phase === "running") togglePause();
   syncButtons();
-  if (duelLayoutChanged) window.scrollTo(0, 0);
+  if (duelLayoutChanged || (touchPlay && !portrait.matches)) window.scrollTo(0, 0);
+}
+
+function setPlayFocus(active) {
+  document.body.classList.toggle("play-focus", active);
+  fullscreenButton.textContent = active ? "退出全螢幕" : "全螢幕";
+  syncTouchLayout();
+  window.scrollTo(0, 0);
+}
+
+async function togglePlayFocus() {
+  fullscreenButton.disabled = true;
+  try {
+    if (document.body.classList.contains("play-focus")) {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else setPlayFocus(false);
+    } else {
+      setPlayFocus(true);
+      if (document.fullscreenEnabled) await document.documentElement.requestFullscreen({navigationUI: "hide"});
+    }
+  } catch {
+    // Keep the focused game layout if the browser declines the fullscreen request.
+  } finally {
+    fullscreenButton.disabled = false;
+    fullscreenButton.focus({preventScroll: true});
+  }
 }
 
 async function getJSON(path) {
@@ -440,7 +470,7 @@ async function startRound() {
   error();
   phase = mode === "human" ? "running" : "loading";
   resetBoards(seed);
-  if (document.body.classList.contains("touch-duel")) window.scrollTo(0, 0);
+  if (!portrait.matches && document.body.classList.contains("touch-game")) window.scrollTo(0, 0);
   try {
     for (const board of boards.filter(board => board.id !== "human")) {
       board.model = await sessionFor(board.id);
@@ -756,6 +786,10 @@ const optionOrder = ["optimized", ...ALGORITHM_MODELS, "best", "mid", "early", "
 for (const id of optionOrder) $("#model").add(new Option(LABELS[id], id));
 $("#start").addEventListener("click", startRound);
 $("#pause").addEventListener("click", togglePause);
+fullscreenButton.addEventListener("click", togglePlayFocus);
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && document.body.classList.contains("play-focus")) setPlayFocus(false);
+});
 joystick.addEventListener("pointerdown", event => {
   if (stickPointer !== null || event.button !== 0) return;
   stickPointer = event.pointerId;
@@ -790,6 +824,10 @@ for (const button of document.querySelectorAll("[data-mode]")) {
   button.addEventListener("click", () => { if (config) selectMode(button.dataset.mode); });
 }
 window.addEventListener("keydown", event => {
+  if (event.code === "Escape" && !document.fullscreenElement && document.body.classList.contains("play-focus")) {
+    setPlayFocus(false);
+    fullscreenButton.focus({preventScroll: true});
+  }
   if (mode === "analysis" || event.target.matches("input, select")) return;
   if (inputKeys.has(event.code) && (mode === "human" || mode === "duel")) {
     event.preventDefault();
