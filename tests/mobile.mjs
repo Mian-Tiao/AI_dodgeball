@@ -48,11 +48,12 @@ try {
   const center = await playerPosition();
   const bounds = await joystick.boundingBox();
   assert.ok(center && bounds);
+  assert.ok(bounds.width >= 130, "Portrait has a large touch target");
   const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
   const scroll = await page.evaluate(() => scrollY);
   const touch = (type, points = []) => client.send("Input.dispatchTouchEvent", {type, touchPoints: points});
   await touch("touchStart", [{x, y}]);
-  await touch("touchMove", [{x: x - bounds.width * .7, y: y - bounds.height * .7}]);
+  await touch("touchMove", [{x: x - bounds.width * .56, y: y - bounds.height * .56}]);
   await waitForSteps(5);
   const diagonal = await playerPosition();
   assert.ok(diagonal[0] < center[0] - 15 && diagonal[1] < center[1] - 15, "Drag northwest outside the pad moves diagonally");
@@ -69,7 +70,7 @@ try {
   assert.equal(await joystick.isHidden(), true);
   assert.equal(await page.locator("#arenas").isHidden(), true);
 
-  for (const viewport of [{width: 667, height: 320}, {width: 844, height: 390}]) {
+  for (const viewport of [{width: 568, height: 280}, {width: 667, height: 320}, {width: 844, height: 390}]) {
     await page.setViewportSize(viewport);
     await joystick.waitFor();
     await page.evaluate(() => scrollTo(0, 0));
@@ -78,6 +79,11 @@ try {
     assert.ok(Math.abs(human.top - ai.top) < 2 && human.right <= ai.left, "Landscape keeps the courts side by side");
     assert.ok(dock.right <= human.left && dock.top >= 0, "The controls sit to the left of the human court");
     assert.ok(Math.max(human.bottom, ai.bottom, dock.bottom) <= viewport.height, "The courts and controls fit the landscape viewport");
+    assert.ok((await joystick.boundingBox()).width >= 112, "Landscape has a large touch target");
+    for (const court of await arenas.locator("canvas").all()) {
+      const {height} = await court.boundingBox();
+      assert.ok(height >= viewport.height * .5, "Each court uses at least half the available screen height");
+    }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   assert.equal(await page.locator("#rotate-hint").isHidden(), true);
