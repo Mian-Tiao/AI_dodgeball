@@ -58,7 +58,10 @@ function syncTouchLayout() {
   const touchPlay = touchPointer.matches && (mode === "human" || mode === "duel");
   const blocked = needsLandscape();
   const showJoystick = touchPlay && !blocked;
+  const touchDuel = showJoystick && mode === "duel";
+  const duelLayoutChanged = document.body.classList.contains("touch-duel") !== touchDuel;
   document.body.classList.toggle("touch-game", touchPlay);
+  document.body.classList.toggle("touch-duel", touchDuel);
   $("#rotate-hint").hidden = !blocked;
   $("#arenas").hidden = blocked;
   $("#touch-controls").hidden = !showJoystick;
@@ -70,6 +73,7 @@ function syncTouchLayout() {
   releaseJoystick();
   if (blocked && phase === "running") togglePause();
   syncButtons();
+  if (duelLayoutChanged) window.scrollTo(0, 0);
 }
 
 async function getJSON(path) {
@@ -436,6 +440,7 @@ async function startRound() {
   error();
   phase = mode === "human" ? "running" : "loading";
   resetBoards(seed);
+  if (document.body.classList.contains("touch-duel")) window.scrollTo(0, 0);
   try {
     for (const board of boards.filter(board => board.id !== "human")) {
       board.model = await sessionFor(board.id);

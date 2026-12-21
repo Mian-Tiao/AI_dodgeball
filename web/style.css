@@ -250,7 +250,6 @@ tr.best td { color: var(--accent); background: #222d1c; }
   .touch-game #touch-actions .control-actions { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .touch-game #touch-actions button { font-size: 12px; padding-inline: 3px; }
   .touch-game .arenas { grid-column: 2; grid-row: 1; gap: 7px; }
-  .touch-game .arenas[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .touch-game .arena-header { padding-block: 5px; }
   .touch-game .stage canvas { max-height: max(105px, calc(100svh - 137px)); }
   .touch-game .hud > div { padding: 4px 4px 5px; }
@@ -258,6 +257,41 @@ tr.best td { color: var(--accent); background: #222d1c; }
   .touch-game .hud b { font-size: clamp(15px, 4.4svh, 20px); }
   .touch-game .hud small { margin-left: 2px; }
   .touch-game .sidebar { grid-column: 1 / -1; }
+
+  .touch-duel main {
+    --court-height: max(105px, calc(100svh - 73px));
+    display: grid;
+    grid-template-columns: clamp(112px, 16vw, 140px) minmax(0, 1fr);
+    grid-template-areas: "error error" "controls courts" "modes modes" "settings settings";
+    column-gap: 6px;
+    align-items: start;
+    padding-top: 4px;
+  }
+  .touch-duel #play { display: contents; }
+  .touch-duel #error { grid-area: error; }
+  .touch-duel .touch-controls { grid-area: controls; }
+  .touch-duel .tabs { grid-area: modes; }
+  .touch-duel .sidebar { grid-area: settings; }
+  .touch-duel .arenas[data-count="2"] {
+    grid-area: courts;
+    grid-template-columns: minmax(0, calc(var(--court-height) * 640 / 432 + 2px)) clamp(136px, 27%, 220px);
+    align-items: start;
+    justify-content: center;
+  }
+  .touch-duel .stage canvas { max-height: var(--court-height); }
+  .touch-duel .arena:first-child .arena-header { padding-block: 3px; }
+  .touch-duel .arena:first-child .hud > div { display: grid; gap: 2px; padding-block: 3px 4px; }
+  .touch-duel .arena:first-child .hud span { margin: 0; line-height: 1.1; }
+  .touch-duel .arena:first-child .hud b { line-height: 1; }
+  .touch-duel .arena + .arena .stage canvas { max-height: max(72px, calc(100svh - 145px)); }
+  .touch-duel .arena + .arena .arena-header { flex-wrap: wrap; gap: 2px 6px; }
+  .touch-duel .arena + .arena .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .touch-duel .arena + .arena .hud > div:nth-child(3) { border-left: 0; }
+  .touch-duel .arena + .arena .hud > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .touch-duel .arena + .arena .overlay .crosshair { display: none; }
+  .touch-duel .arena + .arena .overlay-content { padding: 5px 7px; }
+  .touch-duel .arena + .arena .overlay strong { font-size: 13px; }
+  .touch-duel .arena + .arena .overlay small { font-size: 10px; }
 }
 @media (orientation: landscape) and (max-height: 300px) {
   .touch-game #touch-actions .control-actions { grid-template-columns: minmax(0, 1fr) 44px; }

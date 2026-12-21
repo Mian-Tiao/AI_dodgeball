@@ -70,20 +70,23 @@ try {
   assert.equal(await joystick.isHidden(), true);
   assert.equal(await page.locator("#arenas").isHidden(), true);
 
-  for (const viewport of [{width: 568, height: 280}, {width: 667, height: 320}, {width: 844, height: 390}]) {
+  for (const viewport of [{width: 568, height: 280}, {width: 691, height: 266}, {width: 844, height: 390}]) {
     await page.setViewportSize(viewport);
     await joystick.waitFor();
     await page.evaluate(() => scrollTo(0, 0));
     const [human, ai] = await arenas.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
     const dock = await page.locator("#touch-controls").evaluate(node => node.getBoundingClientRect().toJSON());
-    assert.ok(Math.abs(human.top - ai.top) < 2 && human.right <= ai.left, "Landscape keeps the courts side by side");
+    assert.ok(human.top <= 8 && Math.abs(human.top - ai.top) < 2 && human.right <= ai.left,
+      "Landscape keeps both courts side by side at the top of the page");
     assert.ok(dock.right <= human.left && dock.top >= 0, "The controls sit to the left of the human court");
     assert.ok(Math.max(human.bottom, ai.bottom, dock.bottom) <= viewport.height, "The courts and controls fit the landscape viewport");
     assert.ok((await joystick.boundingBox()).width >= 112, "Landscape has a large touch target");
-    for (const court of await arenas.locator("canvas").all()) {
-      const {height} = await court.boundingBox();
-      assert.ok(height >= viewport.height * .5, "Each court uses at least half the available screen height");
-    }
+    const [humanCanvas, aiCanvas] = await arenas.locator("canvas").evaluateAll(nodes => nodes.map(canvas => {
+      const {width, height} = canvas.getBoundingClientRect();
+      return Math.min(height, width * canvas.height / canvas.width);
+    }));
+    assert.ok(humanCanvas >= viewport.height * .7, "The human court uses most of the available screen height");
+    assert.ok(humanCanvas > aiCanvas * 1.5, "The human court is substantially larger than the live AI court");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   assert.equal(await page.locator("#rotate-hint").isHidden(), true);
