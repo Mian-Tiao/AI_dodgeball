@@ -75,6 +75,10 @@ try {
   assert.equal(await tabs.isHidden(), true);
   assert.equal(await arenas.count(), 1);
   assert.equal(await joystick.isVisible(), true);
+  assert.equal(await page.locator("#joystick-help").isHidden(), true);
+  const soloCanvas = await arenas.first().locator("canvas").boundingBox();
+  assert.ok(soloCanvas.height >= 250, "The solo court uses nearly the full height of a short landscape screen");
+  assert.equal(await page.locator("#focus-seed-value").textContent(), "830003");
   assert.equal(await readTime(), soloTime);
   await fullscreen.tap();
   await tabs.waitFor();
@@ -117,8 +121,15 @@ try {
   assert.equal(await page.evaluate(() => document.fullscreenElement), null);
   assert.equal(await fullscreen.textContent(), "退出全螢幕");
   assert.equal(await tabs.isHidden(), true);
-  const [player, rival] = await arenas.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
-  assert.ok(player >= rival * 1.5, "Focused versus keeps the AI in a smaller live court");
+  const [player, rival] = await arenas.locator("canvas").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+  const stats = await arenas.first().locator(".hud").boundingBox();
+  const pad = await joystick.boundingBox();
+  const seed = await page.locator("#focus-seed").boundingBox();
+  assert.ok(player.height >= 350 && player.height >= rival.height * 2, "Focused versus gives the player the main court");
+  assert.ok(pad.x + pad.width <= player.left && pad.y > player.top, "The joystick stays at the lower left");
+  assert.ok(player.right <= rival.left && stats.x >= player.right && stats.y >= rival.bottom,
+    "The live AI and player score sit to the right of the main court");
+  assert.ok(seed.y >= stats.y + stats.height && seed.y + seed.height <= 390, "Round seed fits below the scores");
   await waitForSteps(2);
   await page.setViewportSize({width: 390, height: 784});
   await page.locator("#rotate-hint").waitFor();

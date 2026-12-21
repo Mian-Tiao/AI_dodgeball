@@ -260,35 +260,81 @@ tr.best td { color: var(--accent); background: #222d1c; }
 .play-focus { overflow: hidden; }
 .play-focus :is(.masthead, .hero, .tabs, .sidebar, .footer) { display: none; }
 .play-focus main.page {
-  --court-height: max(105px, calc(100dvh - 73px));
-  width: calc(100% - 12px);
-  max-height: 100dvh;
-  padding-block: 4px;
+  --court-height: calc(100dvh - 8px);
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  padding: 4px;
   display: grid;
-  grid-template-columns: clamp(112px, 16vw, 140px) minmax(0, 1fr);
-  grid-template-areas: "error error" "controls courts";
-  gap: 0 6px;
-  align-items: center;
+  grid-template-columns: clamp(104px, 15vw, 160px) minmax(0, 1fr) clamp(128px, 19vw, 250px);
+  grid-template-areas:
+    "error error error"
+    "controls court opponent"
+    "controls court player"
+    "controls court stats"
+    "controls court seed"
+    "controls court result"
+    "controls court .";
+  grid-template-rows: repeat(6, auto) minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: start;
   overflow: auto;
 }
-.play-focus main:has(.result) { --court-height: max(105px, calc(100dvh - 124px)); }
-.play-focus #play { display: contents; }
+.play-focus :is(#play, .arenas, .arena:first-child) { display: contents; }
 .play-focus #error { grid-area: error; }
-.play-focus #rotate-hint { grid-area: courts; }
-.play-focus .touch-controls { grid-area: controls; }
-.play-focus .touch-controls:has(.joystick-group[hidden]) { grid-template-columns: minmax(0, 1fr); }
-.play-focus:not(.touch-game) #touch-actions button { font-size: 13px; }
+.play-focus #rotate-hint { grid-area: court; align-self: center; }
+.play-focus .touch-controls { grid-area: controls; grid-template-columns: minmax(0, 1fr); align-self: end; gap: 7px; }
+.play-focus #touch-actions { order: -1; }
+.play-focus #touch-actions button { font-size: 12px; padding-inline: 2px; }
+.play-focus #touch-actions #start span, .play-focus #joystick-help { display: none; }
+.play-focus .joystick { width: min(100%, clamp(80px, 40dvh, 150px)); }
+.play-focus .arena:first-child .stage {
+  grid-area: court;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+}
+.play-focus .arena:first-child .stage canvas {
+  width: min(100%, calc(var(--court-height) * 640 / 432));
+  max-height: var(--court-height);
+  border-radius: 5px;
+}
+.play-focus .arena:first-child .arena-header { grid-area: player; }
+.play-focus .arena:first-child .hud { grid-area: stats; }
+.play-focus .arena + .arena { grid-area: opponent; }
+.play-focus .arena + .arena .stage canvas { max-height: clamp(50px, 28dvh, 165px); }
+.play-focus .arena + .arena .overlay small { display: none; }
+.play-focus .arena .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.play-focus .arena .hud > div:nth-child(n+3) { display: none; }
+.play-focus .arena .arena-header { gap: 4px; padding-inline: 4px; }
+.play-focus .arena .arena-header h2 { gap: 4px; min-width: 0; font-size: 12px; white-space: nowrap; }
+.play-focus .arena .arena-header h2 span { overflow: hidden; text-overflow: ellipsis; }
+.play-focus .arena .round-status { font-size: 10px; }
+.play-focus .arena:first-child .hud > div { background: var(--panel); }
+.play-focus #focus-seed {
+  grid-area: seed;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 6px;
+  padding: 6px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+}
+#focus-seed-value { color: var(--text); font: 700 12px var(--mono); }
+.play-focus .result { grid-area: result; font-size: 11px; padding: 4px 5px; }
+.play-focus .result-detail { display: none; }
 
 :is(.touch-game, .play-focus) .arenas { align-items: start; justify-content: center; gap: 7px; }
-.play-focus .arenas { grid-area: courts; }
 :is(.touch-game, .play-focus) .arenas[data-count="1"] {
   grid-template-columns: minmax(0, calc(var(--court-height, 100dvh) * 640 / 432 + 2px));
 }
 :is(.touch-duel, .play-focus) .arenas[data-count="2"] {
   grid-template-columns: minmax(0, calc(var(--court-height) * 640 / 432 + 2px)) clamp(136px, 27%, 220px);
-}
-.play-focus .arenas[data-count="2"] {
-  grid-template-columns: minmax(0, calc(var(--court-height) * 640 / 432 + 2px)) clamp(128px, 21%, 220px);
 }
 :is(.touch-game, .play-focus) .stage canvas { max-height: var(--court-height, max(145px, calc(100svh - 312px))); object-fit: contain; }
 :is(.touch-game, .play-focus) .arena-header { padding: 3px 9px; }
@@ -296,7 +342,7 @@ tr.best td { color: var(--accent); background: #222d1c; }
 :is(.touch-game, .play-focus) .hud span { margin: 0; font-size: 10px; line-height: 1.1; }
 :is(.touch-game, .play-focus) .hud b { font-size: clamp(15px, 4.4svh, 20px); line-height: 1; }
 :is(.touch-game, .play-focus) .hud small { margin-left: 2px; }
-:is(.touch-duel, .play-focus) .arena + .arena .stage canvas { max-height: max(72px, calc(100dvh - 145px)); }
+.touch-duel:not(.play-focus) .arena + .arena .stage canvas { max-height: max(72px, calc(100dvh - 145px)); }
 :is(.touch-duel, .play-focus) .arena + .arena .arena-header { flex-wrap: wrap; gap: 2px 6px; }
 :is(.touch-duel, .play-focus) .arena + .arena .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :is(.touch-duel, .play-focus) .arena + .arena .hud > div:nth-child(3) { border-left: 0; }
@@ -306,13 +352,19 @@ tr.best td { color: var(--accent); background: #222d1c; }
 :is(.touch-duel, .play-focus) .arena + .arena .overlay strong { font-size: 13px; }
 :is(.touch-duel, .play-focus) .arena + .arena .overlay small { font-size: 10px; }
 
+@media (orientation: landscape) and (min-height: 360px) {
+  .play-focus .arena .hud > div:nth-child(n+3) { display: grid; border-top: 1px solid var(--line); }
+  .play-focus .arena .hud > div:nth-child(3) { border-left: 0; }
+}
+
 @media (orientation: portrait) {
   .play-focus main.page {
     --court-height: max(105px, calc(100dvh - 220px));
-    min-height: 100dvh;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "error" "courts" "controls";
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "error error" "court court" "controls controls" "opponent opponent" "player seed" "stats result";
+    grid-template-rows: repeat(6, auto);
     align-content: center;
     row-gap: 6px;
   }
+  .play-focus .touch-controls:not(:has(.joystick-group[hidden])) { grid-template-columns: minmax(0, 1fr) 130px; }
 }

@@ -60,7 +60,8 @@ function syncTouchLayout() {
   const touchPlay = touchPointer.matches && humanPlay;
   const blocked = needsLandscape();
   const showJoystick = touchPlay && !blocked;
-  const showDock = showJoystick || document.body.classList.contains("play-focus");
+  const focused = document.body.classList.contains("play-focus");
+  const showDock = showJoystick || focused;
   const touchDuel = showJoystick && mode === "duel";
   const duelLayoutChanged = document.body.classList.contains("touch-duel") !== touchDuel;
   document.body.classList.toggle("touch-game", touchPlay);
@@ -68,6 +69,7 @@ function syncTouchLayout() {
   $("#rotate-hint").hidden = !blocked;
   $("#arenas").hidden = blocked;
   $("#touch-controls").hidden = !showDock;
+  $("#focus-seed").hidden = !focused || blocked;
   $("#joystick-group").hidden = !showJoystick;
   fullscreenButton.hidden = !humanPlay || (blocked && !showDock);
   $("#keyHelp").hidden = mode !== "human" || touchPlay;
@@ -357,6 +359,7 @@ function resetBoards(seed) {
   const ids = modelIds();
   $("#arenas").replaceChildren();
   $("#arenas").dataset.count = ids.length;
+  $("#focus-seed-value").textContent = seed;
   const background = courtBackground();
   const maxSeconds = $("#duration").value === "extended" ? config.extendedSeconds : config.maxSeconds;
   boards = ids.map(id => createBoard(id, seed, background, maxSeconds));
@@ -418,8 +421,12 @@ function showResult() {
   const result = document.createElement("div");
   result.className = "panel result";
   result.setAttribute("role", "status");
-  result.textContent = `${winners.length === 1 ? `${winners[0]}存活最久` : `${winners.join("、")}並列`} · ${boards.map(board =>
+  const verdict = winners.length === 1 ? `${winners[0]}存活最久` : `${winners.join("、")}並列`;
+  const details = document.createElement("span");
+  details.className = "result-detail";
+  details.textContent = ` · ${boards.map(board =>
     `${board.title} ${board.arena.seconds.toFixed(2)} 秒／${board.arena.score} 分`).join("　")}`;
+  result.append(verdict, details);
   $("#arenas").append(result);
 }
 
